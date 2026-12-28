@@ -283,6 +283,7 @@ struct LobbyView: View {
             }
             LinearGradient(colors: [Theme.navy.opacity(0.28), Theme.navy.opacity(0.88)],
                            startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            GeometryReader { geo in
             VStack(spacing: 0) {
                 topBar
                 if tab == "大厅" { lobbyMain }
@@ -292,6 +293,9 @@ struct LobbyView: View {
                 else if tab == "背包" { backpackView }
                 else { profileView }
                 bottomNav
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .scaleEffect(min(1, geo.size.height / 430))
             }
             if showMatch {
                 MatchView(store: store) { showMatch = false }
@@ -734,6 +738,9 @@ struct MatchView: View {
                         hudPill("⚔️ \(kills) 💀 \(deaths)")
                         hudPill("推掉红方水晶获胜")
                         Spacer()
+                        Button("🏠 回城") { controller?.recall() }
+                            .font(.caption.bold()).padding(.horizontal, 12).padding(.vertical, 7)
+                            .background(Theme.cyan).foregroundColor(.white).cornerRadius(10)
                         Button("🛒 装备") { showShop.toggle() }
                             .font(.caption.bold()).padding(.horizontal, 12).padding(.vertical, 7)
                             .background(Theme.goldDeep).foregroundColor(.white).cornerRadius(10)
@@ -1076,6 +1083,15 @@ final class Canyon3D {
             scene.rootNode.addChildNode(n)
             enemies.append((n, h.hp, h.atk, "hero", lane))
         }
+        for (bx, bz, bname) in [(Float(-8), Float(7), "蓝BUFF"), (Float(8), Float(-7), "红BUFF"),
+                                (Float(0), Float(9), "暴君"), (Float(0), Float(-9), "主宰")] {
+            let buff = heroModel(color: bname.contains("蓝") ? .systemBlue : bname.contains("红") ? .systemRed : .purple,
+                                 accent: .yellow, id: "fentian")
+            buff.scale = SCNVector3(1.5, 1.5, 1.5)
+            buff.position = SCNVector3(bx, 0, bz)
+            scene.rootNode.addChildNode(buff)
+            enemies.append((buff, 2600, 120, "buff", bz))
+        }
         updateCam()
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
             self?.tick(1.0 / 30.0)
@@ -1125,8 +1141,9 @@ final class Canyon3D {
         for i in enemies.indices where dist(enemies[i].node.position, player.position) < radius {
             enemies[i].hp -= dmg
             enemies[i].node.runAction(SCNAction.sequence([
-                SCNAction.moveBy(x: CGFloat(facing) * 0.5, y: 0.35, z: 0, duration: 0.1),
-                SCNAction.moveBy(x: 0, y: -0.35, z: 0, duration: 0.12)]))
+                SCNAction.moveBy(x: CGFloat(facing) * 0.9, y: 0.55, z: 0, duration: 0.09),
+                SCNAction.moveBy(x: 0, y: -0.55, z: 0, duration: 0.14)]))
+            damageNumber(dmg, at: enemies[i].node.position)
             if enemies[i].hp <= 0 { dead.append(i) }
         }
         for i in dead.sorted(by: >) {
@@ -1134,15 +1151,46 @@ final class Canyon3D {
             e.node.removeFromParentNode()
             if e.kind == "crystal" { over = true; onEnd?(true, kills, deaths) }
             else {
-                gold += e.kind == "hero" ? 300 : e.kind == "tower" ? 250 : 45
+                gold += e.kind == "hero" ? 300 : e.kind == "tower" ? 250 : e.kind == "buff" ? 180 : 45
+                if e.kind == "buff" { bonusAtk += 25; hp = min(hp + 500, maxHp) }
                 if e.kind == "hero" { kills += 1 }
                 level = min(15, 1 + kills / 2 + gold / 900)
             }
         }
     }
+    private func damageNumber(_ dmg: Int, at pos: SCNVector3) {
+        let text = SCNText(string: "-\(dmg)", extrusionDepth: 0.05)
+        text.font = UIFont.boldSystemFont(ofSize: 1.1)
+        text.materials = [mat(UIColor.yellow, glow: true)]
+        let n = SCNNode(geometry: text)
+        n.position = SCNVector3(pos.x - 0.8, 3.1, pos.z)
+        n.scale = SCNVector3(0.55, 0.55, 0.55)
+        scene.rootNode.addChildNode(n)
+        n.runAction(SCNAction.sequence([
+            SCNAction.group([SCNAction.moveBy(x: 0, y: 1.6, z: 0, duration: 0.7),
+                             SCNAction.fadeOut(duration: 0.7)]),
+            SCNAction.removeFromParentNode()]))
+    }
+    func recall() {
+        player.position = SCNVector3(-31, 0, 0)
+        hp = maxHp
+        fx(radius: 2.5)
+    }
     func attack() {
         guard cdAtk <= 0, hp > 0 else { return }
         cdAtk = 0.55
+        // 锁定最近敌人突进（王者普攻手感）
+        var nearest: SCNNode? = nil
+        var nd: Float = 7
+        for e in enemies {
+            let d = dist(e.node.position, player.position)
+            if d < nd { nd = d; nearest = e.node }
+        }
+        if let target = nearest {
+            facing = target.position.x >= player.position.x ? 1 : -1
+            player.position.x += (target.position.x - player.position.x) * 0.22
+            player.position.z += (target.position.z - player.position.z) * 0.22
+        }
         player.runAction(SCNAction.rotateBy(x: 0, y: CGFloat(facing) * 1.4, z: 0, duration: 0.16))
         fx(radius: 1.5)
         hit(radius: 4.6, dmg: hero.atk + bonusAtk + level * 20)
