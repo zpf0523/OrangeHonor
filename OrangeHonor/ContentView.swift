@@ -125,7 +125,7 @@ struct ContentView: View {
             }
             HStack(spacing: 14) {
                 if !info.forceUpdate {
-                    CutButton(title: "稍后再说", colors: [Color.gray, Color.darkGray], width: 180, height: 52) {
+                    CutButton(title: "稍后再说", colors: [Color.gray, Color(white: 0.35)], width: 180, height: 52) {
                         update = nil
                     }
                 }
@@ -662,7 +662,7 @@ struct MatchView: View {
                 }
             }
             Text("已匹配 \(matched)/10").font(.title3.bold()).foregroundColor(.white)
-            CutButton(title: "取消匹配", colors: [Color.gray, Color.darkGray], width: 220, height: 52) {
+            CutButton(title: "取消匹配", colors: [Color.gray, Color(white: 0.35)], width: 220, height: 52) {
                 phase = 0; selected = nil
             }
             Spacer()
@@ -821,7 +821,16 @@ struct MatchView: View {
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
-                    ForEach(equipments) { eq in
+                    ForEach(equipments) { eq in equipCard(eq) }
+                }.padding(.horizontal, 4)
+            }
+        }
+        .padding(18)
+        .background(Color.black.opacity(0.78))
+        .padding(.horizontal, 60).padding(.top, 54)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+                    func equipCard(_ eq: Equipment) -> some View {
                         VStack(spacing: 7) {
                             Text(eq.emoji).font(.system(size: 42))
                             Text(eq.name).font(.headline).foregroundColor(.white)
@@ -832,7 +841,7 @@ struct MatchView: View {
                                     .frame(width: 150, height: 42)
                             } else {
                                 CutButton(title: "🪙 \(eq.price)",
-                                          colors: gold >= eq.price ? [Theme.gold, Theme.goldDeep] : [Color.gray, Color.darkGray],
+                                          colors: gold >= eq.price ? [Theme.gold, Theme.goldDeep] : [Color.gray, Color(white: 0.35)],
                                           width: 150, height: 42) {
                                     if gold >= eq.price, ownedEquip.count < 6,
                                        let c = controller, c.buy(eq) {
@@ -845,14 +854,7 @@ struct MatchView: View {
                         .background(Theme.navy2.opacity(0.95)).clipShape(CutShape())
                         .overlay(CutShape().stroke(Theme.gold.opacity(0.55), lineWidth: 1))
                     }
-                }.padding(.horizontal, 4)
-            }
-        }
-        .padding(18)
-        .background(Color.black.opacity(0.78))
-        .padding(.horizontal, 60).padding(.top, 54)
-        .frame(maxHeight: .infinity, alignment: .top)
-    }
+
     func hudPill(_ t: String) -> some View {
         Text(t).font(.caption.bold()).foregroundColor(.white)
             .padding(.horizontal, 11).padding(.vertical, 6)
@@ -949,7 +951,7 @@ final class Canyon3D {
                                 UIColor.systemBlue, 0.55, 1.05, 0.3))
         case "yecha":
             let b = node(SCNBox(width: 0.08, height: 0.95, length: 0.14, chamferRadius: 0.02),
-                         UIColor.darkGray, -0.62, 1.1, 0)
+                         UIColor(white: 0.35), -0.62, 1.1, 0)
             b.eulerAngles.z = 0.5
             r.addChildNode(b)
             r.addChildNode(node(SCNSphere(radius: 0.4), UIColor.black, 0, 1.86, -0.08))
@@ -982,7 +984,7 @@ final class Canyon3D {
     }
     private func crystal(color: UIColor) -> SCNNode {
         let r = SCNNode()
-        r.addChildNode(node(SCNCylinder(radius: 1.9, height: 0.8), UIColor.darkGray, 0, 0.4, 0))
+        r.addChildNode(node(SCNCylinder(radius: 1.9, height: 0.8), UIColor(white: 0.35), 0, 0.4, 0))
         let c = node(SCNCone(topRadius: 0, bottomRadius: 1.25, height: 4.6), color, 0, 3.1, 0, glow: true)
         r.addChildNode(c)
         c.runAction(SCNAction.repeatForever(SCNAction.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 6)))
