@@ -951,7 +951,7 @@ final class Canyon3D {
                                 UIColor.systemBlue, 0.55, 1.05, 0.3))
         case "yecha":
             let b = node(SCNBox(width: 0.08, height: 0.95, length: 0.14, chamferRadius: 0.02),
-                         UIColor(white: 0.35), -0.62, 1.1, 0)
+                         UIColor.darkGray, -0.62, 1.1, 0)
             b.eulerAngles.z = 0.5
             r.addChildNode(b)
             r.addChildNode(node(SCNSphere(radius: 0.4), UIColor.black, 0, 1.86, -0.08))
@@ -984,7 +984,7 @@ final class Canyon3D {
     }
     private func crystal(color: UIColor) -> SCNNode {
         let r = SCNNode()
-        r.addChildNode(node(SCNCylinder(radius: 1.9, height: 0.8), UIColor(white: 0.35), 0, 0.4, 0))
+        r.addChildNode(node(SCNCylinder(radius: 1.9, height: 0.8), UIColor.darkGray, 0, 0.4, 0))
         let c = node(SCNCone(topRadius: 0, bottomRadius: 1.25, height: 4.6), color, 0, 3.1, 0, glow: true)
         r.addChildNode(c)
         c.runAction(SCNAction.repeatForever(SCNAction.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 6)))
