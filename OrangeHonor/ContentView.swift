@@ -894,6 +894,8 @@ final class Canyon3D {
     private var facing: CGFloat = 1
     private var bonusAtk = 0
     private var bonusSpeed: Double = 0
+    private var freezeUntil = 0.0
+    private var elapsed = 0.0
 
     private func mat(_ c: UIColor, glow: Bool = false) -> SCNMaterial {
         let m = SCNMaterial()
@@ -915,6 +917,14 @@ final class Canyon3D {
         let r = SCNNode()
         r.addChildNode(node(SCNCylinder(radius: 0.42, height: 1.05), color, 0, 0.85, 0))
         r.addChildNode(node(SCNSphere(radius: 0.34), UIColor(red: 1, green: 0.85, blue: 0.7, alpha: 1), 0, 1.72, 0))
+        let hair = node(SCNSphere(radius: 0.37), accent, 0, 1.84, -0.07)
+        hair.scale = SCNVector3(1, 0.82, 1)
+        r.addChildNode(hair)                                                   // 发型
+        r.addChildNode(node(SCNSphere(radius: 0.24), accent, -0.52, 1.34, 0))  // 肩甲
+        r.addChildNode(node(SCNSphere(radius: 0.24), accent, 0.52, 1.34, 0))
+        r.addChildNode(node(SCNCylinder(radius: 0.46, height: 0.18), UIColor.yellow, 0, 0.98, 0, glow: true)) // 金腰带
+        let robe = node(SCNCone(topRadius: 0.34, bottomRadius: 0.62, height: 0.72), color, 0, 0.52, 0)
+        r.addChildNode(robe)                                                   // 战袍下摆
         r.addChildNode(node(SCNCone(topRadius: 0, bottomRadius: 0.4, height: 0.55), accent, 0, 2.12, 0))
         let weapon = node(SCNBox(width: 0.1, height: 1.35, length: 0.18, chamferRadius: 0.02),
                           UIColor.lightGray, 0.62, 1.2, 0, glow: id == "lingfeng")
@@ -1142,14 +1152,17 @@ final class Canyon3D {
         case 1:
             guard cd1 <= 0 else { return }
             cd1 = 5; fx(radius: 3.2); hit(radius: 7.5, dmg: 220 + level * 30)
+            heroMechanic(1)
         case 2:
             guard cd2 <= 0 else { return }
             cd2 = 9; fx(radius: 4); hit(radius: 8.5, dmg: 340 + level * 38)
             if hero.id == "tiebi" || hero.id == "anna" { hp = min(hp + 380, maxHp) }
+            heroMechanic(2)
         default:
             guard cdUlt <= 0, level >= 4 else { return }
             cdUlt = 28; fx(radius: 5.5); fx(radius: 3.5)
             hit(radius: 11.5, dmg: 700 + level * 55)
+            heroMechanic(3)
         }
     }
     private func spawnWave() {
@@ -1170,6 +1183,7 @@ final class Canyon3D {
     }
     private func tick(_ dt: Double) {
         guard !over else { return }
+        elapsed += dt
         cdAtk -= dt; cd1 -= dt; cd2 -= dt; cdUlt -= dt; wave -= dt
         if wave <= 0 { wave = 24; spawnWave() }
         if hp > 0 {
@@ -1204,7 +1218,7 @@ final class Canyon3D {
             } else {
                 let goal = SCNVector3(-35, 0, e.lane)
                 let gd = max(dist(goal, e.node.position), 0.01)
-                let sp: Float = e.kind == "hero" ? 3.4 : 2.5
+                let sp: Float = (e.kind == "hero" ? 3.4 : 2.5) * (elapsed < freezeUntil ? 0.25 : 1)
                 e.node.position.x += (goal.x - e.node.position.x) / gd * sp * Float(dt)
                 e.node.position.z += (goal.z - e.node.position.z) / gd * sp * Float(dt)
                 e.node.position.y = abs(sin(phase + Float(i))) * 0.12
@@ -1234,6 +1248,51 @@ final class Canyon3D {
             }
         }
         onHUD?(hp, maxHp, gold, level, kills, deaths, Int(max(cdUlt, 0)))
+    }
+    private func heroMechanic(_ index: Int) {
+        switch hero.id {
+        case "yecha": // 刺客：技能突进
+            player.position.x += Float(facing) * 3.2
+            fx(radius: 1.8)
+        case "manyue": // 射手：穿云箭直线投射
+            projectile(color: .systemGreen, speed: 26)
+        case "aurora": // 法师：星尘法球追踪感投射
+            projectile(color: .cyan, speed: 18)
+        case "aisalin": // 霜雪：冰冻减速全场敌人
+            freezeUntil = elapsed + (index == 3 ? 4 : 2)
+            fx(radius: 4.5)
+        case "fentian": // 炎龙：龙息持续灼烧
+            fx(radius: 3.8)
+            hit(radius: 8, dmg: 120 + level * 15)
+        case "lingfeng": // 剑圣：旋风斩位移
+            player.runAction(SCNAction.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 0.4))
+            player.position.x += Float(facing) * 1.6
+        case "anna": // 祭司：治愈光环
+            hp = min(hp + 220, maxHp)
+            fx(radius: 2.6)
+        case "tiebi": // 坦克：护盾回血
+            hp = min(hp + 300, maxHp)
+            fx(radius: 2.4)
+        default: break
+        }
+    }
+    private func projectile(color: UIColor, speed: Float) {
+        let orb = node(SCNSphere(radius: 0.3), color,
+                       player.position.x + Float(facing), 1.5, player.position.z, glow: true)
+        scene.rootNode.addChildNode(orb)
+        orb.runAction(SCNAction.sequence([
+            SCNAction.moveBy(x: CGFloat(facing) * 14, y: 0, z: 0, duration: Double(14 / speed)),
+            SCNAction.removeFromParentNode()]))
+        for _ in 0..<10 {
+            let spark = node(SCNSphere(radius: 0.1), color,
+                             player.position.x, 1.5, player.position.z, glow: true)
+            scene.rootNode.addChildNode(spark)
+            spark.runAction(SCNAction.sequence([
+                SCNAction.moveBy(x: CGFloat(facing) * CGFloat.random(in: 6...13),
+                                 y: CGFloat.random(in: -0.4...0.9),
+                                 z: CGFloat.random(in: -1.2...1.2), duration: 0.55),
+                SCNAction.removeFromParentNode()]))
+        }
     }
     func buy(_ eq: Equipment) -> Bool {
         guard gold >= eq.price else { return false }
