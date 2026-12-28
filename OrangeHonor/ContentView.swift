@@ -329,8 +329,7 @@ struct LobbyView: View {
         .overlay(Capsule().stroke(Theme.gold.opacity(0.55), lineWidth: 1))
     }
     var lobbyMain: some View {
-        VStack(spacing: 16) {
-            Spacer()
+        VStack(spacing: 10) {
             HStack(alignment: .top, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("📢 活动：霜雪女王降临，赛季手册开启！")
@@ -350,7 +349,7 @@ struct LobbyView: View {
                 }
             }
             CutButton(title: "⚔️ 对战 BATTLE    🏆 排位 RANKING", colors: [Color.orange, Theme.red],
-                      width: 560, height: 78) { showMatch = true }
+                      width: 540, height: 66) { showMatch = true }
             HStack(spacing: 16) {
                 modeCard("🏆", "排位赛", store.rank) { showMatch = true }
                 modeCard("🎮", "匹配赛", "5v5 峡谷") { showMatch = true }
@@ -365,7 +364,7 @@ struct LobbyView: View {
             ZStack(alignment: .bottomLeading) {
                 if let img = UIImage(named: image) {
                     Image(uiImage: img).resizable().scaledToFill()
-                        .frame(width: 300, height: 74).clipped()
+                        .frame(width: 280, height: 60).clipped()
                 }
                 LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .top, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 1) {
@@ -373,7 +372,7 @@ struct LobbyView: View {
                     Text(sub).font(.caption2).foregroundColor(Theme.gold)
                 }.padding(9)
             }
-            .frame(width: 300, height: 74).clipShape(CutShape())
+            .frame(width: 280, height: 60).clipShape(CutShape())
             .overlay(CutShape().stroke(Theme.gold.opacity(0.65), lineWidth: 1.2))
         }
     }
@@ -384,7 +383,7 @@ struct LobbyView: View {
                 Text(title).font(.headline).foregroundColor(.white)
                 Text(sub).font(.caption).foregroundColor(Theme.gold)
             }
-            .frame(width: 178, height: 96)
+            .frame(width: 170, height: 82)
             .background(LinearGradient(colors: [Theme.navy2.opacity(0.92), Theme.navy.opacity(0.92)],
                                        startPoint: .top, endPoint: .bottom))
             .clipShape(CutShape())
