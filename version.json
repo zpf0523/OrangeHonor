@@ -1,0 +1,18 @@
+{
+  "version": "1.1.0",
+  "build": 2,
+  "forceUpdate": false,
+  "title": "S1 霜雪王座开启",
+  "notes": [
+    "大厅主视觉与活动海报上线",
+    "新增活动、背包栏目",
+    "8位原创英雄与3D峡谷",
+    "iPhone 18 Pro Max 安全区适配"
+  ],
+  "downloadURL": "",
+  "contentPacks": [
+    {"id": "heroes-s1", "name": "S1英雄包", "version": 1},
+    {"id": "skins-s1", "name": "S1皮肤包", "version": 1},
+    {"id": "events-s1", "name": "S1活动包", "version": 1}
+  ]
+}

@@ -79,8 +79,19 @@ final class Store: ObservableObject {
     }
 }
 
+struct UpdateInfo: Decodable {
+    var version: String
+    var build: Int
+    var forceUpdate: Bool
+    var title: String
+    var notes: [String]
+    var downloadURL: String
+}
+
 struct ContentView: View {
     @StateObject var store = Store()
+    @State var update: UpdateInfo? = nil
+    let currentBuild = 2
     @State var stage = 0 // 0开屏 1登录 2大厅
     var body: some View {
         ZStack {
@@ -88,7 +99,48 @@ struct ContentView: View {
             if stage == 0 { SplashView { stage = 1 } }
             else if stage == 1 { LoginView(store: store) { stage = 2 } }
             else { LobbyView(store: store) }
+            if let update = update {
+                updateSheet(update)
+            }
         }
+        .onAppear { checkUpdate() }
+    }
+    func checkUpdate() {
+        guard let url = URL(string: "https://raw.githubusercontent.com/zpf0523/OrangeHonor/main/version.json") else { return }
+        URLSession.shared.dataTask(with: url) { data, _, _ in
+            guard let data = data,
+                  let info = try? JSONDecoder().decode(UpdateInfo.self, from: data),
+                  info.build > currentBuild else { return }
+            DispatchQueue.main.async { update = info }
+        }.resume()
+    }
+    func updateSheet(_ info: UpdateInfo) -> some View {
+        VStack(spacing: 14) {
+            Text("🎉 发现新版本 v\(info.version)").font(.title2.bold()).foregroundColor(.white)
+            Text(info.title).font(.headline).foregroundColor(Theme.gold)
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(info.notes, id: \.self) { note in
+                    Text("· \(note)").font(.subheadline).foregroundColor(.white.opacity(0.92))
+                }
+            }
+            HStack(spacing: 14) {
+                if !info.forceUpdate {
+                    CutButton(title: "稍后再说", colors: [Color.gray, Color.darkGray], width: 180, height: 52) {
+                        update = nil
+                    }
+                }
+                CutButton(title: "立即更新", width: 220, height: 52) {
+                    if let url = URL(string: info.downloadURL), !info.downloadURL.isEmpty {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            }
+        }
+        .padding(28)
+        .background(Theme.navy2.opacity(0.97)).clipShape(CutShape())
+        .overlay(CutShape().stroke(Theme.gold, lineWidth: 1.5))
+        .shadow(color: .black.opacity(0.6), radius: 20)
+        .padding(.horizontal, 80)
     }
 }
 
