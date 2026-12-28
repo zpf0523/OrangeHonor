@@ -18,6 +18,9 @@ workflows:
           base64 -D -i icon.b64 -o OrangeHonor/Assets.xcassets/AppIcon.appiconset/AppIcon1024.png
           base64 -D -i cover.b64 -o OrangeHonor/Assets.xcassets/Cover.imageset/Cover.jpg
           base64 -D -i heroes.b64 -o OrangeHonor/Assets.xcassets/Heroes.imageset/Heroes.jpg
+          base64 -D -i lobby.b64 -o OrangeHonor/Assets.xcassets/Lobby.imageset/Lobby.jpg
+          base64 -D -i event.b64 -o OrangeHonor/Assets.xcassets/Event.imageset/Event.jpg
+          base64 -D -i skin.b64 -o OrangeHonor/Assets.xcassets/Skin.imageset/Skin.jpg
       - name: Build game (unsigned)
         script: |
           xcodebuild -quiet -project OrangeHonor.xcodeproj -scheme OrangeHonor \

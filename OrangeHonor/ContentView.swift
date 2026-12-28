@@ -226,16 +226,18 @@ struct LobbyView: View {
     @State var showMatch = false
     var body: some View {
         ZStack {
-            if let img = UIImage(named: "Cover") {
+            if let img = UIImage(named: "Lobby") {
                 Image(uiImage: img).resizable().scaledToFill().ignoresSafeArea()
             }
-            LinearGradient(colors: [Theme.navy.opacity(0.55), Theme.navy.opacity(0.94)],
+            LinearGradient(colors: [Theme.navy.opacity(0.28), Theme.navy.opacity(0.88)],
                            startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             VStack(spacing: 0) {
                 topBar
                 if tab == "大厅" { lobbyMain }
                 else if tab == "英雄" { heroList }
                 else if tab == "商城" { shopList }
+                else if tab == "活动" { activityView }
+                else if tab == "背包" { backpackView }
                 else { profileView }
                 bottomNav
             }
@@ -277,14 +279,26 @@ struct LobbyView: View {
     var lobbyMain: some View {
         VStack(spacing: 16) {
             Spacer()
-            if let img = UIImage(named: "Heroes") {
-                Image(uiImage: img).resizable().scaledToFit()
-                    .frame(height: 190).cornerRadius(18)
-                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.gold.opacity(0.7), lineWidth: 1.5))
-                    .shadow(color: .black.opacity(0.5), radius: 12)
+            HStack(alignment: .top, spacing: 18) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("📢 活动：霜雪女王降临，赛季手册开启！")
+                        .font(.caption.bold()).foregroundColor(.white)
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(Color.black.opacity(0.55)).cornerRadius(12)
+                    Text("好友在线 3 · 战队招募中")
+                        .font(.caption).foregroundColor(Theme.gold)
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(Color.black.opacity(0.45)).cornerRadius(12)
+                }
+                Spacer()
+                VStack(spacing: 10) {
+                    posterCard("Event", "❄️ 霜雪女王", "赛季限定 · 活动") { tab = "活动" }
+                    posterCard("Skin", "🐉 焚天·龙焰皮肤", "商城热卖") { tab = "商城" }
+                    posterCard("Heroes", "🦸 英雄图鉴", "8位原创英雄") { tab = "英雄" }
+                }
             }
-            CutButton(title: "⚔️  开始对局", colors: [Color.orange, Theme.red],
-                      width: 420, height: 76) { showMatch = true }
+            CutButton(title: "⚔️ 对战 BATTLE    🏆 排位 RANKING", colors: [Color.orange, Theme.red],
+                      width: 560, height: 78) { showMatch = true }
             HStack(spacing: 16) {
                 modeCard("🏆", "排位赛", store.rank) { showMatch = true }
                 modeCard("🎮", "匹配赛", "5v5 峡谷") { showMatch = true }
@@ -293,6 +307,23 @@ struct LobbyView: View {
             }
             Spacer()
         }.padding(.horizontal, 54)
+    }
+    func posterCard(_ image: String, _ title: String, _ sub: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            ZStack(alignment: .bottomLeading) {
+                if let img = UIImage(named: image) {
+                    Image(uiImage: img).resizable().scaledToFill()
+                        .frame(width: 300, height: 74).clipped()
+                }
+                LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.subheadline.bold()).foregroundColor(.white)
+                    Text(sub).font(.caption2).foregroundColor(Theme.gold)
+                }.padding(9)
+            }
+            .frame(width: 300, height: 74).clipShape(CutShape())
+            .overlay(CutShape().stroke(Theme.gold.opacity(0.65), lineWidth: 1.2))
+        }
     }
     func modeCard(_ icon: String, _ title: String, _ sub: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -398,12 +429,38 @@ struct LobbyView: View {
             Spacer()
         }
     }
+    var activityView: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                if let img = UIImage(named: "Event") {
+                    Image(uiImage: img).resizable().scaledToFill()
+                        .frame(height: 230).clipped().cornerRadius(18)
+                        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.gold, lineWidth: 1.5))
+                }
+                shopRow("❄️ S1 霜雪王座赛季", "完成任务得赛季积分，20级领霜雪女王", "去完成") { store.fragments += 2 }
+                shopRow("🎁 每日签到", "7天签到领英雄碎片与钻石", "签到") { store.gems += 5 }
+                shopRow("🏆 排位冲刺", "连胜得加星卡与金币", "去排位") { showMatch = true }
+                shopRow("🧩 碎片商店", "80碎片合成任意英雄", "兑换") { tab = "英雄" }
+            }.padding(20)
+        }
+    }
+    var backpackView: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                shopRow("🎫 英雄体验卡 x3", "夜叉/安娜/焚天各1张", "使用") { store.owned.insert("yecha") }
+                shopRow("⭐ 加星卡 x2", "排位输了不掉星", "已拥有") {}
+                shopRow("🧩 英雄碎片 x\(store.fragments)", "集齐80合成英雄", "去合成") { tab = "英雄" }
+                shopRow("🪙 金币 x\(store.coins)", "商城通用", "去商城") { tab = "商城" }
+                shopRow("💎 钻石 x\(store.gems)", "购买皮肤与月卡", "去商城") { tab = "商城" }
+            }.padding(20)
+        }
+    }
     var bottomNav: some View {
         HStack(spacing: 0) {
-            ForEach(["大厅", "英雄", "商城", "主页"], id: \.self) { t in
+            ForEach(["大厅", "英雄", "活动", "商城", "背包", "主页"], id: \.self) { t in
                 Button { tab = t } label: {
                     VStack(spacing: 2) {
-                        Text(t == "大厅" ? "🏠" : t == "英雄" ? "🦸" : t == "商城" ? "🛒" : "👤")
+                        Text(t == "大厅" ? "🏠" : t == "英雄" ? "🦸" : t == "活动" ? "🎉" : t == "商城" ? "🛒" : t == "背包" ? "🎒" : "👤")
                             .font(.title3)
                         Text(t).font(.caption.bold())
                     }
