@@ -532,6 +532,9 @@ struct MatchView: View {
     @ObservedObject var store: Store
     var onClose: () -> Void
     @State var selected: Hero? = nil
+    @State var phase = 0 // 0选英雄 1匹配中 2加载中 3对局
+    @State var matched = 0
+    @State var loadProgress: Double = 0
     @State var controller: Canyon3D? = nil
     @State var hp = 0; @State var maxHp = 1; @State var gold = 300
     @State var level = 1; @State var kills = 0; @State var deaths = 0; @State var ultCd = 0
@@ -540,7 +543,11 @@ struct MatchView: View {
     var body: some View {
         ZStack {
             Theme.navy.ignoresSafeArea()
-            if let hero = selected {
+            if phase == 1 {
+                matchingView
+            } else if phase == 2, let hero = selected {
+                loadingView(hero)
+            } else if phase == 3, let hero = selected {
                 battle(hero)
             } else {
                 heroSelect
@@ -574,7 +581,7 @@ struct MatchView: View {
                             Text("大招【\(hero.ult)】\(hero.ultDesc)").font(.caption2.bold()).foregroundColor(.orange)
                             CutButton(title: store.owned.contains(hero.id) ? "确认出战" : "未拥有",
                                       width: 190, height: 50) {
-                                if store.owned.contains(hero.id) { selected = hero }
+                                if store.owned.contains(hero.id) { selected = hero; startMatching() }
                             }
                         }
                         .frame(width: 256).padding(16)
@@ -586,6 +593,104 @@ struct MatchView: View {
             Text("敌军还有5秒到达战场，碾碎他们！").foregroundColor(Theme.gold).font(.headline)
                 .padding(.bottom, 16)
         }
+    }
+    func startMatching() {
+        phase = 1; matched = 1
+        Timer.scheduledTimer(withTimeInterval: 0.55, repeats: true) { t in
+            matched += Int.random(in: 1...2)
+            if matched >= 10 {
+                matched = 10; t.invalidate()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { startLoading() }
+            }
+        }
+    }
+    func startLoading() {
+        phase = 2; loadProgress = 0
+        Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { t in
+            loadProgress += Double.random(in: 0.012...0.03)
+            if loadProgress >= 1 { t.invalidate(); phase = 3 }
+        }
+    }
+    var matchingView: some View {
+        VStack(spacing: 22) {
+            Spacer()
+            Text("⚔️ 正在匹配对局").font(.system(size: 40, weight: .black)).foregroundColor(.white)
+            Text("排位赛 · 5v5 峡谷 · \(store.rank)").foregroundColor(Theme.gold).font(.headline)
+            HStack(spacing: 14) {
+                ForEach(0..<10, id: \.self) { i in
+                    VStack(spacing: 6) {
+                        ZStack {
+                            Circle().fill(i < matched
+                                          ? LinearGradient(colors: [Theme.gold, Theme.goldDeep], startPoint: .top, endPoint: .bottom)
+                                          : LinearGradient(colors: [Color.gray.opacity(0.5), Color.gray.opacity(0.3)], startPoint: .top, endPoint: .bottom))
+                                .frame(width: 64, height: 64)
+                                .overlay(Circle().stroke(i < 5 ? Theme.cyan : Theme.red, lineWidth: 2.5))
+                            Text(i < matched ? heroes[i % heroes.count].emoji : "？").font(.title)
+                        }
+                        Text(i < matched ? "已就绪" : "匹配中").font(.caption2)
+                            .foregroundColor(i < matched ? .green : .white.opacity(0.6))
+                    }
+                }
+            }
+            Text("已匹配 \(matched)/10").font(.title3.bold()).foregroundColor(.white)
+            CutButton(title: "取消匹配", colors: [Color.gray, Color.darkGray], width: 220, height: 52) {
+                phase = 0; selected = nil
+            }
+            Spacer()
+        }
+    }
+    func loadingView(_ hero: Hero) -> some View {
+        ZStack {
+            if let img = UIImage(named: "Lobby") {
+                Image(uiImage: img).resizable().scaledToFill().ignoresSafeArea()
+            }
+            Color.black.opacity(0.45).ignoresSafeArea()
+            VStack(spacing: 18) {
+                Text("暖 橙 峡 谷").font(.system(size: 44, weight: .black)).foregroundColor(.white)
+                    .shadow(color: Theme.gold, radius: 14)
+                HStack(spacing: 26) {
+                    VStack(spacing: 8) {
+                        ForEach(0..<5, id: \.self) { i in
+                            loadingRow(heroes[(i + 1) % heroes.count], blue: true,
+                                       done: loadProgress > Double(i) * 0.18)
+                        }
+                    }
+                    Text("VS").font(.system(size: 52, weight: .black)).foregroundColor(Theme.gold)
+                        .shadow(color: .orange, radius: 12)
+                    VStack(spacing: 8) {
+                        ForEach(0..<5, id: \.self) { i in
+                            loadingRow(heroes[i % heroes.count], blue: false,
+                                       done: loadProgress > Double(i) * 0.18 + 0.08)
+                        }
+                    }
+                }
+                Text("你选择了 \(hero.title)·\(hero.name)「\(hero.ult)」")
+                    .font(.headline).foregroundColor(Theme.gold)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.22)).frame(width: 620, height: 14)
+                    Capsule().fill(LinearGradient(colors: [Theme.cyan, Theme.gold],
+                                                  startPoint: .leading, endPoint: .trailing))
+                        .frame(width: 620 * loadProgress, height: 14)
+                }
+                Text("正在进入峡谷… \(Int(loadProgress * 100))%")
+                    .font(.subheadline).foregroundColor(.white)
+            }.padding(.vertical, 16)
+        }
+    }
+    func loadingRow(_ hero: Hero, blue: Bool, done: Bool) -> some View {
+        HStack(spacing: 10) {
+            Text(hero.emoji).font(.title3)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(hero.name) · \(hero.role)").font(.caption.bold()).foregroundColor(.white)
+                Text(done ? "加载完成 ✓" : "加载中…").font(.caption2)
+                    .foregroundColor(done ? .green : .white.opacity(0.65))
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .frame(width: 230)
+        .background((blue ? Theme.cyan : Theme.red).opacity(0.22)).clipShape(CutShape())
+        .overlay(CutShape().stroke((blue ? Theme.cyan : Theme.red).opacity(0.7), lineWidth: 1))
     }
     func battle(_ hero: Hero) -> some View {
         GeometryReader { geo in
