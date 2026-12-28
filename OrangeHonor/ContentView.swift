@@ -902,8 +902,8 @@ final class Canyon3D {
     private func mat(_ c: UIColor, glow: Bool = false) -> SCNMaterial {
         let m = SCNMaterial()
         m.diffuse.contents = c
-        m.specular.contents = UIColor.white
-        m.shininess = 0.4
+        m.lightingModel = .blinn
+        m.isDoubleSided = true
         if glow { m.emission.contents = c }
         return m
     }
@@ -1065,7 +1065,7 @@ final class Canyon3D {
             let h = heroes[(i + 1) % heroes.count]
             let n = heroModel(color: .systemBlue, accent: .cyan, id: h.id)
             let lane: Float = [-14, 0, 14][i % 3]
-            n.position = SCNVector3(-31, 0, lane)
+            n.position = SCNVector3(-33, 0, lane + 2)
             scene.rootNode.addChildNode(n)
             allies.append((n, h.hp, h.atk, lane))
         }
@@ -1084,7 +1084,7 @@ final class Canyon3D {
     }
     private func updateCam() {
         if let cam = scene.rootNode.childNode(withName: "cam", recursively: false) {
-            cam.position = SCNVector3(player.position.x, 26, player.position.z + 19)
+            cam.position = SCNVector3(player.position.x, 30, player.position.z + 22)
             cam.look(at: player.position)
         }
     }
