@@ -527,6 +527,33 @@ struct LobbyView: View {
     }
 }
 
+struct Equipment: Identifiable {
+    let id: String, name: String, emoji: String, price: Int
+    let atk: Int, hp: Int, speed: Double, desc: String
+}
+let equipments: [Equipment] = [
+    Equipment(id: "wujin", name: "无尽橙刃", emoji: "🗡️", price: 2140, atk: 120, hp: 0, speed: 0,
+              desc: "攻击+120 暴击率+20% 暴击效果+40%"),
+    Equipment(id: "pojun", name: "破军", emoji: "⚔️", price: 2950, atk: 180, hp: 0, speed: 0,
+              desc: "攻击+180 对残血目标伤害+30%"),
+    Equipment(id: "zongshi", name: "宗师之力", emoji: "🔱", price: 2100, atk: 80, hp: 400, speed: 0.3,
+              desc: "攻击+80 生命+400 移速+5%"),
+    Equipment(id: "buxiang", name: "不祥征兆", emoji: "🛡️", price: 2180, atk: 0, hp: 1200, speed: 0,
+              desc: "生命+1200 物理防御大幅提升"),
+    Equipment(id: "baozhe", name: "暴烈之甲", emoji: "🔥", price: 1950, atk: 40, hp: 900, speed: 0,
+              desc: "生命+900 受击提升攻击与移速"),
+    Equipment(id: "xianxue", name: "泣血之刃", emoji: "🩸", price: 1800, atk: 100, hp: 0, speed: 0,
+              desc: "攻击+100 物理吸血+25%"),
+    Equipment(id: "huitian", name: "回天法杖", emoji: "🪄", price: 2300, atk: 160, hp: 0, speed: 0,
+              desc: "法术攻击+160 技能伤害提升"),
+    Equipment(id: "xianzhe", name: "贤者之书", emoji: "📖", price: 2990, atk: 200, hp: 800, speed: 0,
+              desc: "法术攻击+200 生命+800"),
+    Equipment(id: "jifeng", name: "疾风之靴", emoji: "👟", price: 710, atk: 0, hp: 0, speed: 0.9,
+              desc: "移速大幅提升 脱战加速"),
+    Equipment(id: "fuhuo", name: "复活甲", emoji: "👼", price: 2080, atk: 0, hp: 600, speed: 0,
+              desc: "生命+600 死亡后原地复活一次"),
+]
+
 // MARK: - 对局：选英雄 + 3D峡谷
 struct MatchView: View {
     @ObservedObject var store: Store
@@ -540,6 +567,8 @@ struct MatchView: View {
     @State var level = 1; @State var kills = 0; @State var deaths = 0; @State var ultCd = 0
     @State var result: String? = nil
     @State var joy = CGSize.zero
+    @State var showShop = false
+    @State var ownedEquip: [String] = []
     var body: some View {
         ZStack {
             Theme.navy.ignoresSafeArea()
@@ -706,6 +735,9 @@ struct MatchView: View {
                         hudPill("⚔️ \(kills) 💀 \(deaths)")
                         hudPill("推掉红方水晶获胜")
                         Spacer()
+                        Button("🛒 装备") { showShop.toggle() }
+                            .font(.caption.bold()).padding(.horizontal, 12).padding(.vertical, 7)
+                            .background(Theme.goldDeep).foregroundColor(.white).cornerRadius(10)
                         Button("投降") { controller?.stop(); onClose() }
                             .font(.caption.bold()).padding(.horizontal, 12).padding(.vertical, 7)
                             .background(Theme.red).foregroundColor(.white).cornerRadius(10)
@@ -738,6 +770,9 @@ struct MatchView: View {
                             skillBtn("⚔️", "普攻", min(geo.size.height * 0.24, 104), Theme.red) { controller?.attack() }
                         }.padding(.trailing, max(geo.safeAreaInsets.trailing, 24) + 12)
                     }.padding(.bottom, max(geo.safeAreaInsets.bottom, 12) + 10)
+                }
+                if showShop {
+                    equipShop
                 }
                 if let result = result {
                     VStack(spacing: 16) {
@@ -775,6 +810,48 @@ struct MatchView: View {
             }
             .onDisappear { controller?.stop() }
         }
+    }
+    var equipShop: some View {
+        VStack(spacing: 10) {
+            HStack {
+                Text("🛒 装备商店").font(.title3.bold()).foregroundColor(.white)
+                Spacer()
+                Text("🪙 \(gold) · 已装备 \(ownedEquip.count)/6").foregroundColor(Theme.gold).font(.subheadline.bold())
+                Button("关闭 ✕") { showShop = false }.foregroundColor(.white)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(equipments) { eq in
+                        VStack(spacing: 7) {
+                            Text(eq.emoji).font(.system(size: 42))
+                            Text(eq.name).font(.headline).foregroundColor(.white)
+                            Text(eq.desc).font(.caption2).foregroundColor(.white.opacity(0.85))
+                                .multilineTextAlignment(.center).frame(height: 36)
+                            if ownedEquip.contains(eq.id) {
+                                Text("已装备 ✓").font(.caption.bold()).foregroundColor(.green)
+                                    .frame(width: 150, height: 42)
+                            } else {
+                                CutButton(title: "🪙 \(eq.price)",
+                                          colors: gold >= eq.price ? [Theme.gold, Theme.goldDeep] : [Color.gray, Color.darkGray],
+                                          width: 150, height: 42) {
+                                    if gold >= eq.price, ownedEquip.count < 6,
+                                       let c = controller, c.buy(eq) {
+                                        ownedEquip.append(eq.id)
+                                    }
+                                }
+                            }
+                        }
+                        .frame(width: 190).padding(12)
+                        .background(Theme.navy2.opacity(0.95)).clipShape(CutShape())
+                        .overlay(CutShape().stroke(Theme.gold.opacity(0.55), lineWidth: 1))
+                    }
+                }.padding(.horizontal, 4)
+            }
+        }
+        .padding(18)
+        .background(Color.black.opacity(0.78))
+        .padding(.horizontal, 60).padding(.top, 54)
+        .frame(maxHeight: .infinity, alignment: .top)
     }
     func hudPill(_ t: String) -> some View {
         Text(t).font(.caption.bold()).foregroundColor(.white)
@@ -815,6 +892,8 @@ final class Canyon3D {
     private var over = false
     private var phase: Float = 0
     private var facing: CGFloat = 1
+    private var bonusAtk = 0
+    private var bonusSpeed: Double = 0
 
     private func mat(_ c: UIColor, glow: Bool = false) -> SCNMaterial {
         let m = SCNMaterial()
@@ -1055,7 +1134,7 @@ final class Canyon3D {
         cdAtk = 0.55
         player.runAction(SCNAction.rotateBy(x: 0, y: CGFloat(facing) * 1.4, z: 0, duration: 0.16))
         fx(radius: 1.5)
-        hit(radius: 4.6, dmg: hero.atk + level * 20)
+        hit(radius: 4.6, dmg: hero.atk + bonusAtk + level * 20)
     }
     func skill(_ index: Int) {
         guard hp > 0 else { return }
@@ -1094,7 +1173,7 @@ final class Canyon3D {
         cdAtk -= dt; cd1 -= dt; cd2 -= dt; cdUlt -= dt; wave -= dt
         if wave <= 0 { wave = 24; spawnWave() }
         if hp > 0 {
-            let sp = Float(hero.speed)
+            let sp = Float(hero.speed + bonusSpeed)
             player.position.x += Float(move.dx) * sp * Float(dt)
             player.position.z -= Float(move.dy) * sp * Float(dt)
             player.position.x = min(max(player.position.x, -37), 37)
@@ -1155,6 +1234,17 @@ final class Canyon3D {
             }
         }
         onHUD?(hp, maxHp, gold, level, kills, deaths, Int(max(cdUlt, 0)))
+    }
+    func buy(_ eq: Equipment) -> Bool {
+        guard gold >= eq.price else { return false }
+        gold -= eq.price
+        bonusAtk += eq.atk
+        bonusSpeed += eq.speed
+        maxHp += eq.hp
+        hp += eq.hp
+        fx(radius: 2.2)
+        onHUD?(hp, maxHp, gold, level, kills, deaths, Int(max(cdUlt, 0)))
+        return true
     }
     func stop() { timer?.invalidate() }
 }
